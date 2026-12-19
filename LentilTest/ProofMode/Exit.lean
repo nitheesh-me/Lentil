@@ -47,4 +47,33 @@ error: texit: goal is not an Entails sequent, but (p) |-tl- (p)
 example : (p) |-tl- (p) := by
   texit
 
+/-! `texit at h` works on ordinary Lean hypotheses. -/
+
+example (h : (p ∧ q) |-tl- (r)) : (p ∧ q) |-tl- (r) := by
+  tstart hp hq at h
+  texit at h
+  guard_hyp h :ₛ (p ∧ q) |-tl- (r)
+  exact h
+
+-- As for goals, an empty context exits to `|-tl- p`.
+example (h : (⊤) |-tl- (p)) : |-tl- (p) := by
+  tstart at h
+  texit at h
+  guard_hyp h :ₛ |-tl- (p)
+  exact h
+
+example (h : (p) |-tl- (q)) : (p) |-tl- (q) := by
+  tstart hp at h ⊢
+  texit at h ⊢
+  guard_hyp h :ₛ (p) |-tl- (q)
+  guard_target =ₛ (p) |-tl- (q)
+  exact h
+
+/--
+error: texit: h is not an Entails sequent, but (p) |-tl- (q)
+-/
+#guard_msgs in
+example (h : (p) |-tl- (q)) : True := by
+  texit at h
+
 end Lentil.ProofMode.Test.Exit

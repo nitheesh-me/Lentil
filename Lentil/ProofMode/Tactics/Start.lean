@@ -32,29 +32,44 @@ tstart hp hq
 ```
 changes the proof state to a proof-mode context with `hp : p`, `hq : q`, and
 goal `r`.
+
+`tstart h₁ h₂ ... at h` does the same to an ordinary Lean hypothesis
+`h : (p₁ ∧ p₂ ∧ ...) |-tl- q`. Here `at` refers to Lean hypotheses, unlike in
+`trewrite` or `tsimp`, where it refers to temporal hypotheses of the goal.
 -/
-syntax (name := tlStartTac) "tstart" (ppSpace colGt term:max)* : tactic
+syntax (name := tlStartTac) "tstart" (ppSpace colGt term:max)*
+  (Lean.Parser.Tactic.location)? : tactic
+
+/-- Compute the `Entails` view of the raw sequent `ty`, naming its premises
+`lbls`. `kind` describes where `ty` comes from, for error messages. -/
+private def mkStartedSequent (kind : String) (ty : Expr) (lbls : List String) : MetaM Expr := do
+  let ty ← cleanupAnnotAndMore ty
+  let some (σ, lhs, rhs) := sequent? ty |
+    throwError "tstart only supports {kind} reduced to a single |-tl- sequent, but got {ty}"
+  let hyps ← getPremiseList lhs
+  unless hyps.length == lbls.length do
+    throwError "tstart expected {hyps.length} names, but got {lbls.length}"
+  let namedHyps ← mkNamedPredListExpr σ <| lbls.zip hyps
+  mkAppM ``Lentil.ProofMode.Entails #[namedHyps, rhs]
 
 elab_rules : tactic
-  | `(tactic| tstart $[$names:ident]*) => withMainContext do
+  | `(tactic| tstart $[$names:ident]* $[$loc]?) => withMainContext do
     -- Get input labels
     let lbls := names.toList.map fun name => toString name.getId
     if LentilLib.List.containsDuplicateElemHashable lbls then
       throwError "tstart hypothesis names must be distinct"
-    -- Build the new goal view
-    let mainGoal ← getMainGoal
-    let ty ← mainGoal.getType
-    let ty ← cleanupAnnotAndMore ty
-    let some (σ, lhs, rhs) := sequent? ty |
-      throwError "tstart only supports goals reduced to a single |-tl- sequent, but got {ty}"
-    let hyps ← getPremiseList lhs
-    unless hyps.length == lbls.length do
-      throwError "tstart expected {hyps.length} names, but got {lbls.length}"
-    let namedHyps ← mkNamedPredListExpr σ <| lbls.zip hyps
-    let pmTarget ← mkAppM ``Lentil.ProofMode.Entails #[namedHyps, rhs]
-    -- Build the proof for the new goal
-    -- ... well, the proof is refl!
-    let g' ← mainGoal.change pmTarget
-    replaceMainGoal [g']
+    -- In both cases the new view is definitionally equal to the old one
+    withLocation (expandOptLocation (mkOptionalNode loc))
+      (atLocal := fun fvarId => do
+        let ty ← instantiateMVars (← fvarId.getType)
+        let ty' ← mkStartedSequent "hypotheses" ty lbls
+        unless ← isDefEq ty ty' do
+          throwError "tstart: the premises of {mkFVar fvarId} must be a right-associated conjunction; try `tnormalize` first"
+        replaceMainGoal [← (← getMainGoal).replaceLocalDeclDefEq fvarId ty'])
+      (atTarget := do
+        let mainGoal ← getMainGoal
+        let pmTarget ← mkStartedSequent "goals" (← mainGoal.getType) lbls
+        replaceMainGoal [← mainGoal.change pmTarget])
+      (failed := fun _ => throwError "tstart: no |-tl- sequent to start at the given locations")
 
 end Lentil.ProofMode
