@@ -27,8 +27,11 @@ tnormalize
 turns a valid implication goal such as `|-tl- p → q` into the corresponding
 sequent shape `p |-tl- q`, and reassociates simple conjunction structure using
 the proof-mode normalization simp set.
+
+`tnormalize at h` normalizes an ordinary Lean hypothesis `h` instead.
 -/
-macro "tnormalize" : tactic => `(tactic| simp -$(mkIdent `failIfUnchanged) only [tlnormsimp])
+macro "tnormalize" loc:(Lean.Parser.Tactic.location)? : tactic =>
+  `(tactic| simp -$(mkIdent `failIfUnchanged) only [tlnormsimp] $[$loc]?)
 
 end
 

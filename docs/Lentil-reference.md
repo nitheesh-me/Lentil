@@ -336,6 +336,8 @@ tdsimp [wrap] at *
 tunfold wrap at hp ⊢
 ```
 
+The exceptions are `tnormalize`, `tstart` and `texit`, which convert whole sequents. Their locations refer to ordinary Lean hypotheses.
+
 ## Entering, exiting, and checking proof mode
 
 ### `tnormalize`
@@ -344,12 +346,13 @@ tunfold wrap at hp ⊢
 tnormalize
 ```
 
-Normalizes raw temporal goals using `[tlnormsimp]`. Useful before `tstart`, especially when a goal is `|-tl- (p → q)` and should become `(p) |-tl- (q)`.
+Normalizes raw temporal goals using `[tlnormsimp]`. Useful before `tstart`, especially when a goal is `|-tl- (p → q)` and should become `(p) |-tl- (q)`. Use `tnormalize at h` for a Lean hypothesis `h`.
 
 ### `tstart`
 
 ```lean
 tstart h1 h2 ...
+tstart h1 h2 ... at h
 ```
 
 Enters proof mode from a raw `(p) |-tl- (q)` sequent. It splits the left side conjunction into named temporal hypotheses.
@@ -367,14 +370,16 @@ Rules and pitfalls:
 - `tstart` from `(⊤) |-tl- (p)` takes no names.
 - Names must be distinct.
 - It only supports goals reducible to a single `|-tl-` sequent.
+- `tstart ... at h` converts a Lean hypothesis `h : (p) |-tl- (q)` instead of the goal. The result is still a Lean hypothesis: its premises are not added to the goal's temporal context, and the other proof-mode tactics do not act inside it.
 
 ### `texit`
 
 ```lean
 texit
+texit at h
 ```
 
-Leaves proof mode by converting `Entails` back to a raw sequent. Empty context becomes `|-tl- (goal)`; one hypothesis becomes `(p) |-tl- (goal)`; multiple hypotheses become a conjunction.
+Leaves proof mode by converting `Entails` back to a raw sequent. Empty context becomes `|-tl- (goal)`; one hypothesis becomes `(p) |-tl- (goal)`; multiple hypotheses become a conjunction. `texit at h` converts a Lean hypothesis `h` in `Entails` form.
 
 ### `tcheck_goal_form`
 
