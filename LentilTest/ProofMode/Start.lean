@@ -93,4 +93,64 @@ error: tstart only supports goals reduced to a single |-tl- sequent, but got Tru
 example : True := by
   tstart
 
+/-! `tstart ... at h` works on ordinary Lean hypotheses. -/
+
+example (h : (p ∧ q) |-tl- (r)) : (p ∧ q) |-tl- (r) := by
+  tstart hp hq at h
+  guard_hyp h :ₛ Entails [⟨"hp", p⟩, ⟨"hq", q⟩] r
+  exact h
+
+-- No names are needed for a `⊤` premise.
+example (h : (⊤) |-tl- (p)) : (⊤) |-tl- (p) := by
+  tstart at h
+  guard_hyp h :ₛ Entails [] p
+  exact h
+
+-- Several locations, including the goal.
+example (h₁ h₂ : (p) |-tl- (q)) : (p) |-tl- (q) := by
+  tstart hp at h₁ h₂ ⊢
+  guard_hyp h₁ :ₛ Entails [⟨"hp", p⟩] q
+  guard_hyp h₂ :ₛ Entails [⟨"hp", p⟩] q
+  guard_target =ₛ Entails [⟨"hp", p⟩] q
+  exact (And.intro h₁ h₂).1
+
+-- `at *` skips hypotheses that are not sequents.
+example (_hn : 0 = 0) (h : (p) |-tl- (q)) : (p) |-tl- (q) := by
+  tstart hp at *
+  guard_hyp _hn :ₛ 0 = 0
+  guard_hyp h :ₛ Entails [⟨"hp", p⟩] q
+  guard_target =ₛ Entails [⟨"hp", p⟩] q
+  exact h
+
+-- The goal need not be a sequent.
+example (h : (p) |-tl- (q)) (e : exec σ) (hp : p e 0) : q e 0 := by
+  tstart hp' at h
+  exact h e 0 hp
+
+-- Hypotheses that depend on `h` survive.
+example (h : (p) |-tl- (q)) (P : ((p) |-tl- (q)) → Prop) (hP : P h) : P h := by
+  tstart hp at h
+  exact hP
+
+/--
+error: tstart only supports hypotheses reduced to a single |-tl- sequent, but got True
+-/
+#guard_msgs in
+example (h : True) : True := by
+  tstart at h
+
+/--
+error: tstart expected 2 names, but got 1
+-/
+#guard_msgs in
+example (h : (p ∧ q) |-tl- (r)) : True := by
+  tstart hp at h
+
+/--
+error: tstart: the premises of h must be a right-associated conjunction; try `tnormalize` first
+-/
+#guard_msgs in
+example (h : ((p ∧ q) ∧ r) |-tl- (p)) : True := by
+  tstart hp hq hr at h
+
 end Lentil.ProofMode.Test.Start

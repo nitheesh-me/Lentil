@@ -96,4 +96,18 @@ example : |-tl- (p → q ∧ r → p) := by
   guard_target =ₛ Entails [⟨"hp", p⟩, ⟨"hq", q⟩, ⟨"hr", r⟩] p
   tassumption
 
+/-! `tnormalize at h` works on ordinary Lean hypotheses. -/
+
+example (h : |-tl- (p → q → r)) : (p ∧ q) |-tl- (r) := by
+  tnormalize at h
+  guard_hyp h :ₛ (p ∧ q) |-tl- (r)
+  exact h
+
+-- It also prepares a hypothesis for `tstart ... at`.
+example (h : ((p ∧ q) ∧ r) |-tl- (s)) : (p ∧ q ∧ r) |-tl- (s) := by
+  tnormalize at h
+  tstart hp hq hr at h
+  guard_hyp h :ₛ Entails [⟨"hp", p⟩, ⟨"hq", q⟩, ⟨"hr", r⟩] s
+  exact h
+
 end Lentil.ProofMode.Test.Normalize
