@@ -85,6 +85,7 @@ differs from that.
 | `tnormalize` | normalize a raw goal, e.g. turn `\|-tl- (p → q)` into `(p) \|-tl- (q)` |
 | `tstart h1 h2 ...` | enter proof mode; one name per conjunct on the left of `\|-tl-` |
 | `texit` | leave proof mode, back to a raw sequent |
+| `tnormalize at h`, `tstart h1 ... at h`, `texit at h` | the same, on a Lean hypothesis `h` |
 
 ### Binders
 
